@@ -446,6 +446,15 @@ object Controls {
                 movedSinceLeftPress = 0f
             }
         }
+        glfwSetWindowFocusCallback(window) { _, inFocus ->
+            if (inFocus) { // our window just became visible
+                inMemoryClipboard = emptyList() // invalidate it
+                thread(name = "Clipboard-Sync") {
+                    // extra work, but on a separate thread, so it should be fine
+                    getClipboardStrings()
+                }
+            }
+        }
     }
 
     fun moveCursors(moveCursor: (Cursor) -> Cursor): Boolean {
@@ -481,20 +490,28 @@ object Controls {
         }
     }
 
+    var inMemoryClipboard: List<String> = emptyList()
+
     fun getClipboardStrings(): List<String> {
+        if (inMemoryClipboard.isNotEmpty()) {
+            return inMemoryClipboard
+        }
+
         val clipboard = Toolkit.getDefaultToolkit().systemClipboard
-        try {
+        val value = try {
+            val v = clipboard.getData(stringListFlavor)
             @Suppress("UNCHECKED_CAST")
-            return clipboard.getData(stringListFlavor) as List<String>
+            v as List<String>
         } catch (_: UnsupportedFlavorException) {
             val text = clipboard.getData(DataFlavor.stringFlavor)
                 .toString().replace("\r", "")
             if (cursors.size == text.count { it == '\n' } + 1) {
                 // match for multi-editing :)
-                return text.split('\n')
-            }
-            return listOf(text)
+                text.split('\n')
+            } else listOf(text)
         }
+        inMemoryClipboard = value
+        return value
     }
 
     val mouseHasMoved get() = movedSinceLeftPress >= 10f
@@ -617,6 +634,7 @@ object Controls {
         val clipboard = Toolkit.getDefaultToolkit().systemClipboard
         val transferable = StringListTransferable(joined)
         clipboard.setContents(transferable, null)
+        inMemoryClipboard = joined
     }
 
     var isLeftDown = false

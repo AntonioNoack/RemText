@@ -110,13 +110,9 @@ object LLVMLanguage : Language {
 
                 // identifiers / keywords / types
                 text[i].isLetter() -> {
-
-                    val start = i
-                    i++
-
+                    val start = i++
                     while (
-                        i < line.i1 &&
-                        (
+                        i < line.i1 && (
                                 text[i].isLetterOrDigit() ||
                                         text[i] == '_' ||
                                         text[i] == '.'
@@ -126,7 +122,6 @@ object LLVMLanguage : Language {
                     }
 
                     val word = text.substring(start, i)
-
                     when {
                         word in keywords -> {
                             colors.fill(KEYWORD, start, i)

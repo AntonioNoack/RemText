@@ -11,8 +11,8 @@ class StringListTransferable(
     companion object {
         val separator: String = System.lineSeparator()
         val stringListFlavor = DataFlavor(
-            List::class.java,
-            "application/x-kotlin-string-list"
+            "application/x-kotlin-string-list;class=java.util.List", // mime-type
+            "Kotlin String List" // human-readable...
         )
     }
 
